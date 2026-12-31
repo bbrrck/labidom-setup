@@ -122,6 +122,53 @@ In HA: Settings > System > Storage > Add network storage. Name `haosbackups`, us
 Backup, CIFS, server 192.168.0.26, share `haos-backups`. Then set automatic
 backups to daily, keep 3, both locations, and save the new encryption key.
 
+## 5b. Personal files share
+
+For photos and other files. Same Samba user as the backup share. It is on the same
+HDD as the backups, so keep a second copy of anything important elsewhere.
+
+```bash
+mkdir -p /srv/data/labiaci
+sudo tee -a /etc/samba/smb.conf >/dev/null <<'CONF'
+
+[labiaci]
+   path = /srv/data/labiaci
+   read only = no
+   valid users = bbrrck
+   create mask = 0660
+   directory mask = 0770
+CONF
+testparm -s && sudo systemctl reload smbd
+```
+
+## 5c. Mount the shares on the laptop
+
+Run on the laptop, not the server. Needs `cifs-utils`. The first command prompts
+for the Samba password and stores it in a root-only file.
+
+```bash
+sudo sh -c 'umask 077; printf "Samba password: "; stty -echo; read -r p; stty echo; echo; printf "username=bbrrck\npassword=%s\n" "$p" > /etc/cifs-haos-backups.cred'
+for s in haos-backups labiaci; do
+  sudo mkdir -p /mnt/$s
+  grep -q " /mnt/$s " /etc/fstab || echo "//192.168.0.26/$s /mnt/$s cifs credentials=/etc/cifs-haos-backups.cred,nohandlecache,uid=1000,gid=1000,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10s 0 0" | sudo tee -a /etc/fstab
+done
+sudo systemctl daemon-reload
+sudo systemctl start mnt-haos\\x2dbackups.automount mnt-labiaci.automount
+ls /mnt/haos-backups /mnt/labiaci
+```
+
+Traps we hit:
+
+- **`/mnt/<share>` is empty right after setup:** the automount unit was not
+  started, so you see the local folder. Start it as above, and check with
+  `findmnt -t cifs`.
+- **Files changed directly on the server do not show in `ls`** (but `cat` by name
+  works): stale cached folder listing, hence `nohandlecache`. A changed option
+  needs a remount: `sudo systemctl stop mnt-labiaci.mount`, then `ls`.
+- **That stop fails with "target is busy":** a shell or file manager is inside the
+  folder. Find it with `lsof /mnt/labiaci`, or detach with
+  `sudo umount -l /mnt/labiaci`.
+
 ## 6. Home Assistant (only without a backup)
 
 1. ZHA: accept the discovered Sonoff stick, then pair the plug (area Terasa,

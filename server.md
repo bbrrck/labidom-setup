@@ -14,7 +14,7 @@ use `virsh -c qemu:///system`. Server clock is UTC, the house is Europe/Bratisla
 |-----------|-------|-------|------|-------|
 | sda1 | `vm-haos` | `/srv/vms/haos` | 64 G | `haos.qcow2` |
 | sda2 | `vm-spare` | `/srv/vms/spare` | 64 G | empty, for a future VM |
-| sda3 | `data` | `/srv/data` | 338 G | `backups/` |
+| sda3 | `data` | `/srv/data` | 338 G | `backups/`, `labiaci/` |
 
 ## Network
 
@@ -29,7 +29,7 @@ use `virsh -c qemu:///system`. Server clock is UTC, the house is Europe/Bratisla
 | Port | Service |
 |------|---------|
 | 22 | SSH |
-| 139, 445 | Samba, share `haos-backups` (user `bbrrck`, own Samba password) |
+| 139, 445 | Samba, shares `haos-backups` and `labiaci` (user `bbrrck`, own Samba password) |
 | 80 | CasaOS web UI (v0.4.15) |
 | 3001 | Uptime Kuma (CasaOS app) |
 | 8185 | virt-manager web (CasaOS app) |
